@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#111c2d">
+<title>UPSHIFT — Parkour City</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game-shell">
+  <canvas id="world" aria-label="3D parkour game"></canvas>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Upshift home"><span class="brand-mark">↗</span><span>UP<span class="brand-light">SHIFT</span><small>URBAN MOVEMENT CLUB</small></span></a>
+    <div class="top-center"><span class="live-dot"></span><span>SESSION LIVE</span><i></i><span id="zone-name">SUNSET PARK</span></div>
+    <button id="sound-btn" class="icon-button" aria-label="Toggle sound">♫</button>
+  </header>
+  <section class="hud-left">
+    <div class="eyebrow">PERSONAL BEST <span class="pb-dot"></span></div>
+    <div class="score-row"><span id="score">000</span><span class="score-unit">M</span></div>
+    <div class="record-line"><span>◈</span> <span id="coins">0</span><span class="record-label">FLOW TOKENS</span></div>
+    <div class="streak"><span class="streak-icon">✦</span><span id="streak-text">BUILD YOUR FLOW</span></div>
+  </section>
+  <section class="mission-card"><div class="mission-kicker"><span>DAILY CHALLENGE</span><span class="challenge-badge">01 / 03</span></div><strong id="mission-title">Find your flow</strong><div class="mission-progress"><span id="mission-fill"></span></div><div class="mission-foot"><span id="mission-copy">Run 100m without stopping</span><span id="mission-count">0 / 100</span></div></section>
+  <div class="right-actions"><button id="customize-btn" class="round-action"><span>✳</span><small>STYLE</small></button><button id="camera-btn" class="round-action"><span>◉</span><small>CAMERA</small></button></div>
+  <aside id="custom-panel" class="custom-panel hidden">
+    <div class="panel-head"><div><div class="eyebrow">YOUR RUNNER</div><h2>Make it yours<span>.</span></h2></div><button id="close-custom" class="close-button" aria-label="Close customization">×</button></div>
+    <div class="avatar-preview"><div class="avatar-orbit"></div><div class="avatar-silhouette">✦</div><div class="avatar-copy"><b id="outfit-name">THE CITY SPRINTER</b><small>OUTFIT <span id="outfit-index">01</span> / 12</small></div></div>
+    <div class="custom-section"><div class="section-title">COLOR STORY <span>01 — 12</span></div><div id="swatches" class="swatches"></div></div>
+    <div class="custom-section"><div class="section-title">RUNNER BUILD <span id="build-label">ATHLETIC</span></div><input id="build-slider" type="range" min="0" max="100" value="52"><div class="range-labels"><span>LIGHT</span><span>POWER</span></div></div>
+    <div class="custom-section"><div class="section-title">STYLE KIT</div><div class="kit-options"><button class="kit active" data-kit="hood">HOODIE <span>✓</span></button><button class="kit" data-kit="vest">FLEX VEST <span>✓</span></button><button class="kit" data-kit="jacket">WIND SHELL <span>✓</span></button></div></div>
+    <button id="save-style" class="save-button">EQUIP LOOK <span>↗</span></button>
+  </aside>
+  <div class="controls-hint"><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span><span class="hint-text">MOVE</span><span class="keycap space-key">SPACE</span><span class="hint-text">JUMP</span><span class="mouse-hint">DRAG TO LOOK</span></div>
+  <div class="mobile-controls"><div id="joystick" class="joystick"><div class="joy-ring"><div id="joy-knob" class="joy-knob"></div></div></div><div class="mobile-right"><button id="jump-button" class="touch-button jump-touch">JUMP <span>↑</span></button><button id="slide-button" class="touch-button">SLIDE <span>↓</span></button></div></div>
+  <div id="start-overlay" class="start-overlay"><div class="start-card"><div class="start-kicker"><span class="live-dot"></span> YOUR CITY IS A PLAYGROUND</div><h1>FIND YOUR<br><em>UPSHIFT.</em></h1><p>Run the rooftops. Own the streets.<br>There are no wrong ways to move.</p><button id="start-button" class="start-button">DROP IN <span>↗</span></button><div class="start-footer">A FREE-RUN SESSION <span>•</span> SUNSET PARK, CA</div></div><div class="scroll-note">MOVE ANYWHERE <span>↓</span></div></div>
+  <div id="toast" class="toast"></div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>

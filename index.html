@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Nightshift GP</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#07111e;font-family:Impact,'Arial Black',sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}.hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 8px #000}.top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;align-items:flex-start}.place{font-size:28px;letter-spacing:1px}.place small{font-size:13px;color:#bac7d8}.lap{text-align:right;font-size:14px;color:#bac7d8}.lap b{display:block;color:#fff;font-size:28px}.speed{position:absolute;right:24px;bottom:20px;text-align:right}.speed b{font-family:Impact;font-size:58px;font-style:italic;line-height:.9}.speed span{display:block;font-size:12px;color:#bac7d8}.bar{position:absolute;left:24px;bottom:24px;width:150px;height:8px;background:#263746;transform:skew(-12deg);overflow:hidden}.bar i{display:block;height:100%;width:100%;background:#ffcf40}.controls{position:absolute;inset:auto 0 20px;display:none;justify-content:space-between;padding:0 18px}.controls button{pointer-events:auto;border:0;width:78px;height:78px;border-radius:50%;color:white;background:rgba(13,29,47,.72);border:2px solid rgba(255,255,255,.18);font-size:28px;touch-action:none}.controls .right{display:flex;gap:10px}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(7,17,30,.45),rgba(3,8,16,.92));pointer-events:auto}.card{text-align:center;text-transform:uppercase}.card h1{font-size:clamp(48px,9vw,112px);line-height:.82;margin:0;font-style:italic;letter-spacing:-3px}.card h1 em{display:block;color:#ffcf40;font-style:normal}.card p{color:#b6c3d2;font-family:Arial,sans-serif;letter-spacing:2px}.card button{margin-top:12px;border:0;padding:15px 32px;background:#ffcf40;color:#07111e;font:900 16px Arial;border-radius:4px;letter-spacing:2px;cursor:pointer}.count{position:absolute;inset:0;display:none;place-items:center;font-size:150px;font-style:italic;color:#fff;text-shadow:0 8px 30px #000}.flag{position:absolute;left:50%;top:18px;transform:translateX(-50%);font-size:13px;color:#ffcf40;letter-spacing:4px}.hidden{display:none!important}@media(max-width:800px),(pointer:coarse){.controls{display:flex}.top{top:10px}.speed{bottom:112px}.bar{bottom:118px}.place{font-size:21px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="top"><div class="place"><span id="place">1</span><small>/6 PLACE</small></div><div class="lap">LAP<b><span id="lap">1</span>/3</b></div></div>
+  <div class="flag">CITY CIRCUIT</div>
+  <div class="bar"><i id="boost"></i></div><div class="speed"><b id="speed">000</b><span>KM/H</span></div>
+  <div class="controls"><button id="left" aria-label="Turn left">◀</button><div class="right"><button id="brake" aria-label="Brake">▼</button><button id="right" aria-label="Turn right">▶</button><button id="gas" aria-label="Accelerate">▲</button></div></div>
+  <div class="overlay" id="menu"><div class="card"><h1>Nightshift <em>GP</em></h1><p>3 laps · 6 racers · no brakes</p><button id="start">Start race</button></div></div>
+  <div class="overlay hidden" id="finish"><div class="card"><h1 id="result">Race <em>Finished</em></h1><p id="time">01:42.00</p><button id="again">Race again</button></div></div>
+  <div class="count" id="count">3</div>
+</div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={},touch={left:false,right:false,gas:false,brake:false};
+addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLowerCase():e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventEvent?.()});
+addEventListener('keyup',e=>keys[e.key.toLower?e.key.toLowerCase():e.key]=false);
+[['left','ArrowLeft','a'],['right','ArrowRight','d'],['brake','ArrowDown','s'],['gas','ArrowUp','w']].forEach(([id,up])=>{const b=document.getElementById(id);if(!b)return;['pointerdown','touchstart'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();touch[id]=true},{passive:false}));['pointerup','pointerleave','pointercancel','touchend'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();touch[id]=false},{passive:false}))});
+const track={cx:.5,cy:.5};
+function insideTrack(x,y){let nx=(x-W/2)/(W*.38),ny=(y-H/2)/(H*.38);let rx=Math.sqrt(nx*nx+ny*ny);let oval=rx<1.05&&rx>.34;let cut=Math.abs(ny)<.08&&Math.abs(nx)<.42;return oval&&!cut}
+function nearestRoadAngle(x,y){let cx=W/2,cy=H/2,nx=(x-cx)/(W*.38),ny=(y-cy)/(H*.38),a=Math.atan2(ny,nx);return a-Math.PI/2}
+let cars=[],player,raceState='menu',countTimer=0,raceTime=0,last=performance.now();
+function reset(){cars=[];for(let i=0;i<6;i++){let a=-Math.PI/2+i*.025,lane=.58-(i%2)*.09;cars.push({x:W/2+Math.cos(a)*W*.38*lane,y:H/2+Math.sin(a)*H*.38*lane,a:a+Math.PI/2,v:i===0?0:65+Math.random()*20,lap:i===0?0:0,progress:0,lastCheck:0,cp:0,color:['#ffcf40','#f04b45','#37b7ff','#9a74ff','#36d399','#edf1f5'][i],player:i===0})}player=cars[0]}
+reset();
+function road(){ctx.fillStyle='#07111e';ctx.fillRect(0,0,W,H);ctx.fillStyle='#102238';ctx.fillRect(0,0,W,H);for(let i=0;i<150;i++){let x=(i*137%W),y=(i*83%H);ctx.fillStyle=i%3?'#18304a':'#1a354d';ctx.fillRect(x,y,2,2)}let cx=W/2,cy=H/2,rx=W*.38,ry=H*.38;
+ ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.beginPath();ctx.ellipse(0,0,1,1,0,0,Math.PI*2);ctx.fillStyle='#36505d';ctx.fill();ctx.strokeStyle='#d9e3e8';ctx.lineWidth=.012;ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,.78,.78,0,0,Math.PI*2);ctx.fillStyle='#163043';ctx.fill();ctx.beginPath();ctx.ellipse(0,0,.58,.58,0,0,Math.PI*2);ctx.fillStyle='#091724';ctx.fill();ctx.restore();
+ ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.beginPath();ctx.ellipse(0,0,.92,.92,0,0,Math.PI*2);ctx.setLineDash([.025,.025]);ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=.008;ctx.stroke();ctx.restore();
+ // grandstands
+ ctx.fillStyle='#ffcf40';ctx.fillRect(cx-rx*.65,cy-ry-24,rx*1.3,10);ctx.fillStyle='#efefef';for(let i=-5;i<=5;i++)ctx.fillRect(cx+i*rx*.13,cy-ry-22,rx*.04,8);
+ // start line
+ ctx.save();ctx.translate(cx,cy-ry);ctx.rotate(0);for(let r=0;r<8;r++)for(let c=0;c<2;c++){ctx.fillStyle=(r+c)%2?'#fff':'#111';ctx.fillRect(r*8,c*8,8,8)}ctx.restore();
+}
+function drawCar(c){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.shadowBlur=12;ctx.shadowColor='rgba(0,0,0,.7)';ctx.fillStyle=c.color;ctx.beginPath();ctx.roundRect(-11,-20,22,40,5);ctx.fill();ctx.fillStyle='#101a27';ctx.fillRect(-8,-9,16,13);ctx.fillStyle='#fffc';ctx.fillRect(-8,-18,5,3);ctx.fillRect(3,-18,5,3);ctx.fillStyle='#fe2f';ctx.fillRect(-8,17,5,2);ctx.fillRect(3,17,5,2);ctx.restore()}
+function ai(c,i){let targetA=Math.atan2(c.y-H/2,c.x-W/2);let desired=targetA+Math.PI/2+(i%2?.05:-.05);let diff=Math.atan2(Math.sin(desired-c.a),Math.cos(desired-c.a));c.a+=Math.max(-1.25,Math.min(1.25,diff))*Math.min(1,c.v/90)*.025;c.v=Math.min(155,c.v+.55)}
+function update(dt){if(raceState==='count'||raceState==='menu'||raceState==='finished')return;if(raceState==='racing')raceTime+=dt;
+ let gas=keys.arrowup||keys.w||touch.gas,brake=keys.arrowdown||keys.s||touch.brake,left=keys.arrowleft||keys.a||touch.left,right=keys.arrowright||keys.d||touch.right;
+ if(raceState==='racing'){if(gas)player.v+=145*dt;else player.v*=Math.pow(.985,dt*60);if(brake)player.v*=Math.pow(.965,dt*60);player.v=Math.max(0,Math.min(205,player.v));let steer=(left?-1:0)+(right?1:0);if(Math.abs(player.v)>5)player.a+=steer*2.15*dt*(.35+Math.min(player.v/150,.65));let oldx=player.x,oldy=player.y;player.x+=Math.cos(player.a)*player.v*dt;player.y+=Math.sin(player.a)*player.v*dt;if(!insideTrack(player.x,player.y)){player.x=oldx;player.y=oldy;player.v*=.82}}
+ for(let i=1;i<cars.length;i++){let c=cars[i];if(raceState==='racing')ai(c,i);c.x+=Math.cos(c.a)*c.v*dt;c.y+=Math.sin(c.a)*c.v*dt;if(!insideTrack(c.x,c.y)){c.v*=.96}}
+ if(raceState==='racing')checkProgress();document.getElementById('speed').textContent=String(Math.round(player.v*1.25)).padStart(3,'0');document.getElementById('boost').style.width=Math.max(8,100-player.v*.35)+'%';
+}
+function checkProgress(){for(let c of cars){let old=c.progress;let angle=(Math.atan2(c.y-H/2,c.x-W/2)+Math.PI*2)%(Math.PI*2);let p=angle/(Math.PI*2);if(old>.75&&p<.25)c.lap++;c.progress=p}player.lap=Math.min(3,player.lap);document.getElementById('lap').textContent=Math.min(3,player.lap+1);if(player.lap>=3){raceState='finished';let ms=raceTime*1000,m=Math.floor(ms/60000),sec=(ms/1000%60).toFixed(2).padStart(5,'0');document.getElementById('time').textContent=String(m).padStart(2,'0')+':'+sec;document.getElementById('finish').classList.remove('hidden')}let ordered=[...cars].sort((a,b)=>(b.lap+b.progress/1.2)-(a.lap+a.progress/1.2));document.getElementById('place').textContent=ordered.indexOf(player)+1}
+function draw(){road();cars.slice().sort((a,b)=>a.y-b.y).forEach(drawCar);requestAnimationFrame(loop)}
+function loop(t){let dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw()}
+function countdown(n){raceState='count';let el=document.getElementById('count');el.style.display='grid';el.textContent=n>0?n:'GO';countTimer=setTimeout(()=>{if(n>1){countdown(n-1)}else{el.style.display='none';raceState='racing';player.v=20}},n>0?750:650)}
+function start(){reset();raceTime=0;document.getElementById('menu').classList.add('hidden');document.getElementById('finish').classList.add('hidden');countdown(3)}
+document.getElementById('start').onclick=start;document.getElementById('again').onclick=start;requestAnimationFrame(loop);
+</script>
+</body>
+</html>

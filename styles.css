@@ -14,3 +14,37 @@
 @media(max-width:800px){.player-health{margin-top:7px;padding-top:6px;gap:6px}.player-health::before{font-size:6px}.player-health i{height:4px}.player-health span{font-size:7px;min-width:32px}}
 @media(prefers-reduced-motion:reduce){.player-health i,.target-health i,.world-frame{transition:none!important}}
 
+
+
+
+/* Mobile first — touch controls and scrollable overlays */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+.game-shell,.world-frame{touch-action:none}
+.modal-backdrop,.respawn{touch-action:pan-y;overscroll-behavior:contain}
+.customize-panel{overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:800px){
+  html,body{overflow:hidden;height:100%;position:fixed}
+  .game-shell{height:100dvh;min-height:100dvh}
+  .world-frame{height:100dvh}
+  .topbar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .player-card{max-width:calc(50vw - 18px)}
+  .quest-card{max-width:calc(50vw - 18px)}
+  .mobile-controls{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(56px + env(safe-area-inset-bottom));z-index:5}
+  .d-pad button,.action-pad button{touch-action:none;user-select:none;-webkit-user-select:none}
+  .d-pad button{width:42px;height:42px;font-size:16px}
+  .d-pad{grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px;gap:5px}
+  .action-pad{display:grid;grid-template-columns:52px 52px;grid-template-rows:52px 52px;gap:7px;pointer-events:auto}
+  .action-pad button{border-radius:50%;font:800 9px var(--cond);letter-spacing:.5px}
+  .jump-btn{grid-column:1;grid-row:1}
+  .punch-btn{grid-column:2;grid-row:1}
+  .kick-btn{grid-column:2;grid-row:2}
+  .bottom-bar{height:calc(47px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:4}
+  .combat-hud{bottom:calc(150px + env(safe-area-inset-bottom));z-index:3}
+  .modal-backdrop.open{overflow-y:auto}
+  .customize-panel{width:min(94vw,430px);max-height:calc(100dvh - 24px);overflow-y:auto;border-radius:8px;margin:auto}
+  .custom-grid{grid-template-columns:1fr}.preview-wrap{height:220px}.preview-wrap canvas{height:220px}.custom-heading{padding-right:24px}.custom-heading h1{font-size:28px}.custom-heading p{font-size:10px}.custom-options{max-height:none}.respawn-card{width:calc(100vw - 32px);max-width:360px}
+}
+@media(max-width:430px){
+  .brand-copy{display:none}.server-pill{margin-left:8px;margin-right:auto}.top-actions{margin-left:auto}
+  .player-card{width:174px;left:8px;padding:8px}.player-sub span{display:none}.stat-row .stat-divider,.stat-row span:nth-last-child(2){display:none}.quest-card{display:none}.world-label{display:none}.fight-feed{top:170px}.minimap{width:128px;top:67px;right:8px}.minimap canvas{height:70px}.combat-hud{width:190px}.mobile-controls{bottom:calc(53px + env(safe-area-inset-bottom))}.d-pad button{width:38px;height:38px}.d-pad{grid-template-columns:38px 38px 38px;grid-template-rows:38px 38px}.action-pad{grid-template-columns:48px 48px;grid-template-rows:48px 48px}.bottom-bar{height:44px;padding:0 8px}.customize-cta{margin-left:auto}.weather-sep{display:none}.weather div:last-of-type{display:none}
+}
